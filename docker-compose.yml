@@ -1,0 +1,50 @@
+services:
+  database:
+    image: postgres:17
+    environment:
+      - POSTGRES_DB=users
+      - POSTGRES_USER=dima
+      - POSTGRES_PASSWORD=pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dima -d users"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  backend:
+    build:
+      context: ./project-backend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_DIALECT=postgres
+      - DATABASE_NAME=users
+      - DATABASE_USER=dima
+      - DATABASE_PASSWORD=pass
+      - DATABASE_HOST=database
+      - DATABASE_PORT=5432
+      - DATABASE_DIALECT_OPTIONS_SSL=false
+      - JWT_SECRET=zNq4RtLxFp6Gj9KmAyVw2HbSc8Po1DdE
+    depends_on:
+      database:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./project-frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    environment:
+      - VITE_API_URL=backend/api
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
